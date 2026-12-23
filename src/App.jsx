@@ -106,16 +106,23 @@ export default function App() {
     };
   }, []);
 
-  // Sync manual code edits to server
+  const saveTimeoutRef = useRef(null);
+
+  // Sync manual code edits to server (instant SVG update + 300ms debounced disk sync)
   const handleCodeChange = (newCode) => {
     setAbcCode(newCode);
-    try {
-      fetch('/api/save-score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: currentFile, code: newCode }),
-      }).catch(() => {});
-    } catch (e) {}
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+    saveTimeoutRef.current = setTimeout(() => {
+      try {
+        fetch('/api/save-score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: currentFile, code: newCode }),
+        }).catch(() => {});
+      } catch (e) {}
+    }, 300);
   };
 
   // Web Audio Synth Playback
